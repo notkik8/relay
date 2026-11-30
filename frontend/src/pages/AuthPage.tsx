@@ -1,11 +1,11 @@
 import { useQuery, useQueryClient } from '@tanstack/react-query'
-import { ArrowLeft, ArrowRight, Copy } from 'lucide-react'
+import { ArrowRight, Copy } from 'lucide-react'
 import { useState, type FormEvent } from 'react'
 import { Link, useNavigate, useSearchParams } from 'react-router-dom'
 import { api, send } from '../api/client'
 import type { Account } from '../api/types'
 import { Turnstile } from '../components/Turnstile'
-import './auth.css'
+import { Brand, Feedback } from '../components/UI'
 
 type Mode = 'login' | 'register' | 'recover'
 type AccountWithRecovery = { account: Account; recovery_code: string }
@@ -82,56 +82,51 @@ export function AuthPage({ mode = 'login' }: { mode?: Mode }) {
     } finally { setPending(false) }
   }
 
-  return <div className="relay-discovery relay-auth">
-    <a href="#auth-main" className="skip-link">К содержимому</a>
-    <header className="relay-topbar">
-      <div className="relay-top-inner relay-auth-nav">
-        <Link to="/" className="relay-home-link" aria-label="Relay — лента">Relay</Link>
-        <Link to="/" className="relay-quiet"><ArrowLeft size={16} aria-hidden="true" /> В ленту</Link>
-      </div>
-    </header>
-    <main id="auth-main" className="relay-board relay-auth-area" tabIndex={-1}>
-      <section className="relay-auth-panel" aria-labelledby="auth-title">
+  return <div className="app-shell">
+    <a href="#main" className="skip-link">К содержимому</a>
+    <header className="top-bar"><div className="top-inner"><Brand /></div></header>
+    <main id="main" className="container" tabIndex={-1}>
+      <section className="panel form-page auth-panel" aria-labelledby="auth-title">
         <h1 id="auth-title">{recoveryCode ? 'Сохраните код восстановления' : title}</h1>
-        {recoveryCode ? <div className="relay-auth-form">
+        {recoveryCode ? <div className="form-stack">
           <p>Код нужен, чтобы сменить пароль. Сохраните его в безопасном месте. После использования код обновится.</p>
-          <div className="relay-auth-code">
+          <div className="inline-actions">
             <code>{recoveryCode}</code>
-            <button type="button" className="relay-icon" aria-label="Скопировать код восстановления" onClick={() => {
+            <button type="button" className="icon-button" aria-label="Скопировать код восстановления" onClick={() => {
               void navigator.clipboard.writeText(recoveryCode).then(() => setCopied(true)).catch(() => setCopied(false))
             }}><Copy size={17} aria-hidden="true" /></button>
           </div>
           {copied && <p role="status">Код скопирован.</p>}
-          <button type="button" className="relay-primary relay-auth-action" onClick={() => navigate(next, { replace: true })}>
+          <button type="button" className="button primary" onClick={() => navigate(next, { replace: true })}>
             Продолжить <ArrowRight size={17} aria-hidden="true" />
           </button>
         </div> : <>
-          <form className="relay-auth-form" onSubmit={submit}>
-            <div className="relay-auth-field"><label htmlFor="auth-username">Ник</label>
+          <form className="form-stack" onSubmit={submit}>
+            <div className="auth-field"><label htmlFor="auth-username">Ник</label>
               <input id="auth-username" name="username" autoComplete="username" autoCapitalize="none"
-              spellCheck={false} required pattern="[A-Za-z0-9_]{3,32}" maxLength={32} aria-describedby={register ? 'auth-handle-help' : undefined} />
-              {register && <small id="auth-handle-help">3–32 латинские буквы, цифры или подчёркивания.</small>}</div>
+                spellCheck={false} required pattern="[A-Za-z0-9_]{3,32}" maxLength={32} aria-describedby={register ? 'auth-handle-help' : undefined} />
+              {register && <small id="auth-handle-help" className="muted">3–32 латинские буквы, цифры или подчёркивания.</small>}</div>
             {recover && <label>Код восстановления<input name="recovery_code" autoComplete="off" autoCapitalize="none" spellCheck={false}
               required maxLength={48} /></label>}
-            <div className="relay-auth-field"><label htmlFor="auth-password">{recover ? 'Новый пароль' : 'Пароль'}</label>
+            <div className="auth-field"><label htmlFor="auth-password">{recover ? 'Новый пароль' : 'Пароль'}</label>
               <input id="auth-password" name="password" type="password" autoComplete={newPassword ? 'new-password' : 'current-password'}
-              required minLength={newPassword ? 15 : 1} maxLength={128} aria-describedby={newPassword ? 'auth-password-help' : undefined} />
-              {newPassword && <small id="auth-password-help">Минимум 15 символов.</small>}</div>
+                required minLength={newPassword ? 15 : 1} maxLength={128} aria-describedby={newPassword ? 'auth-password-help' : undefined} />
+              {newPassword && <small id="auth-password-help" className="muted">Минимум 15 символов.</small>}</div>
             {register && (siteKey ? <Turnstile key={challengeAttempt} siteKey={siteKey} onToken={setChallenge} />
-              : registration.isError ? <div className="relay-auth-help">
+              : registration.isError ? <div className="form-stack">
                 <p role="status">Не удалось проверить доступность регистрации.</p>
-                <button className="relay-quiet" type="button" onClick={() => void registration.refetch()}>Повторить</button>
+                <button className="button quiet" type="button" onClick={() => void registration.refetch()}>Повторить</button>
               </div> : <p role="status">{registration.isPending ? 'Подключаем проверку безопасности…' : 'Регистрация временно недоступна.'}</p>)}
-            {error instanceof Error && <p className="relay-auth-error" role="alert">{error.message}</p>}
-            <button className="relay-primary relay-auth-action" disabled={pending || (register && (!siteKey || !challenge))}>
+            <Feedback error={error} />
+            <button className="button primary" disabled={pending || (register && (!siteKey || !challenge))}>
               {pending ? 'Подождите…' : action}<ArrowRight size={17} aria-hidden="true" />
             </button>
           </form>
-          <div className="relay-auth-links">
+          <div className="inline-actions">
             {mode === 'login' ? <>
-              <Link to={`/register?${links}`}>Создать аккаунт</Link>
-              <Link to={`/recover?${links}`}>Забыли пароль?</Link>
-            </> : <Link to={`/login?${links}`}>Вернуться ко входу</Link>}
+              <Link className="button quiet" to={`/register?${links}`}>Создать аккаунт</Link>
+              <Link className="button quiet" to={`/recover?${links}`}>Забыли пароль?</Link>
+            </> : <Link className="button quiet" to={`/login?${links}`}>Вернуться ко входу</Link>}
           </div>
         </>}
       </section>

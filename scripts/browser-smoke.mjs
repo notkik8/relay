@@ -44,7 +44,7 @@ async function addCatalog(current, searchLabel, query, itemName) {
 
 try {
   await mkdir(screenshots, { recursive: true })
-  await page.goto(base + '/collections')
+  await page.goto(base + '/')
   await page.waitForLoadState('networkidle')
   await wait(page, 'Осенний вечер')
   await page.screenshot({ path: resolve(screenshots, `${browserName}-feed.png`) })

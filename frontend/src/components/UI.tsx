@@ -107,5 +107,5 @@ export function Modal({ title, children, onClose }: { title: string; children: R
 }
 
 export function Brand() {
-  return <Link to="/" className="brand" aria-label="Relay — рекомендации">Relay</Link>
+  return <Link to="/" className="brand" aria-label="Relay — подборки">Relay</Link>
 }

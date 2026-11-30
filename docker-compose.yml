@@ -24,13 +24,11 @@ services:
       SEED_DEMO: ${SEED_DEMO:-false}
       SECURE_COOKIES: ${SECURE_COOKIES:-false}
       TMDB_API_KEY: ${TMDB_API_KEY:-}
-      DISCOVERY_CATALOG: /app/discovery-catalog.json
       RELAY_PUBLIC_URL: ${RELAY_PUBLIC_URL:-http://127.0.0.1:${RELAY_HTTP_PORT:-8080}}
       TURNSTILE_SITE_KEY: ${TURNSTILE_SITE_KEY:-}
       TURNSTILE_SECRET_KEY: ${TURNSTILE_SECRET_KEY:-}
     volumes:
       - media:/data/media
-      - ./frontend/public/discovery/catalog.json:/app/discovery-catalog.json:ro
     depends_on:
       postgres:
         condition: service_healthy

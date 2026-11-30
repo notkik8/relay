@@ -35,50 +35,6 @@ class LoginSession(Base):
     expires: Mapped[datetime] = mapped_column(DateTime(timezone=True))
 
 
-class Pin(Base, TimestampMixin):
-    __tablename__ = "pins"
-    __table_args__ = (
-        CheckConstraint("kind IN ('image', 'track', 'video')", name="kind"),
-        Index("ix_pins_created", "created_at", "id"),
-        Index("ix_pins_owner_created", "owner_id", "created_at", "id"),
-    )
-
-    id: Mapped[str] = mapped_column(String(32), primary_key=True, default=identifier)
-    owner_id: Mapped[str] = mapped_column(ForeignKey("users.id"))
-    kind: Mapped[str] = mapped_column(String(10))
-    title: Mapped[str] = mapped_column(String(160))
-    description: Mapped[str]
-    file: Mapped[str]
-    cover: Mapped[str | None]
-
-
-class PinCollection(Base, TimestampMixin):
-    __tablename__ = "pin_collections"
-    __table_args__ = (Index("ix_pin_collections_owner_created", "owner_id", "created_at", "id"),)
-
-    id: Mapped[str] = mapped_column(String(32), primary_key=True, default=identifier)
-    owner_id: Mapped[str] = mapped_column(ForeignKey("users.id"))
-    title: Mapped[str] = mapped_column(String(120))
-    description: Mapped[str]
-    public: Mapped[bool] = mapped_column(default=False)
-
-
-class CollectionPin(Base, TimestampMixin):
-    __tablename__ = "collection_pins"
-    __table_args__ = (
-        CheckConstraint("(pin_id IS NULL) <> (catalog_id IS NULL)", name="material"),
-        UniqueConstraint("collection_id", "pin_id", name="uq_collection_pins_upload"),
-        UniqueConstraint("collection_id", "catalog_id", name="uq_collection_pins_catalog"),
-        Index("ix_collection_pins_pin_id", "pin_id"),
-        Index("ix_collection_pins_collection_created", "collection_id", "created_at", "id"),
-    )
-
-    id: Mapped[str] = mapped_column(String(32), primary_key=True, default=identifier)
-    collection_id: Mapped[str] = mapped_column(ForeignKey("pin_collections.id", ondelete="CASCADE"))
-    pin_id: Mapped[str | None] = mapped_column(ForeignKey("pins.id", ondelete="CASCADE"))
-    catalog_id: Mapped[str | None] = mapped_column(String(160))
-
-
 class Board(Base, TimestampMixin):
     __tablename__ = "boards"
     __table_args__ = (

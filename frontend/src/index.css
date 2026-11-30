@@ -204,6 +204,9 @@ label small { color: var(--muted); font-weight: 450; }
 .form-page .subtle-label { margin-bottom: .45rem; }
 .form-page h1 { margin-bottom: .55rem; }
 .form-page .form-stack { margin-top: 1rem; }
+.auth-panel { max-width: 28rem; }
+.auth-panel code { overflow-wrap: anywhere; min-width: 0; }
+.auth-field { display: grid; gap: .38rem; width: 100%; min-width: 0; }
 .themes { border: 0; padding: 0; }
 .themes legend { padding: 0; margin-bottom: .5rem; font-size: .9rem; font-weight: 640; }
 .swatch { display: inline-grid; place-items: center; width: 2.25rem; height: 2.25rem; margin: .08rem .45rem .2rem 0; border-radius: .57rem; color: #fff; background: var(--art-base); }

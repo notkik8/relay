@@ -203,7 +203,7 @@ function BoardPage({ boardKey, editing }: { boardKey: string; editing: boolean }
   const close = () => setDialog(undefined)
 
   return <div className="board-page">
-    <Link to={editing ? `/b/${board.key}` : '/collections'} className="back-link"><ArrowLeft size={16} />
+    <Link to={editing ? `/b/${board.key}` : '/'} className="back-link"><ArrowLeft size={16} />
       {editing ? 'Смотреть подборку' : 'Все подборки'}</Link>
     <section className="board-header">
       <div className="board-cover"><Artwork theme={board.theme} url={board.cover_url} eager /></div>

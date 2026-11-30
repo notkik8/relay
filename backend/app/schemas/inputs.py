@@ -8,7 +8,6 @@ Handle = Annotated[str, StringConstraints(pattern=r"^[a-zA-Z0-9_]{3,32}$")]
 Visibility = Literal["private", "link", "public"]
 Theme = Literal["blue", "amber", "violet", "moss", "rose", "slate"]
 MediaKind = Literal["track", "film", "image"]
-PinKind = Literal["image", "track", "video"]
 
 
 class Input(BaseModel):
@@ -36,12 +35,6 @@ class PasswordRecovery(Credentials):
 class ProfilePatch(Input):
     name: Text = Field(min_length=1, max_length=80)
     bio: Text = Field("", max_length=600)
-
-
-class CollectionInput(Input):
-    title: Text = Field(min_length=1, max_length=120)
-    description: Text = Field("", max_length=600)
-    public: bool = False
 
 
 class BoardInput(Input):

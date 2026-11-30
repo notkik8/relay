@@ -84,11 +84,11 @@ export function Turnstile({ siteKey, onToken }: { siteKey: string; onToken: (tok
     return () => { active = false; cleanup?.() }
   }, [attempt, onToken, siteKey])
 
-  return <div className="relay-auth-challenge">
+  return <div className="auth-field">
     <div ref={container} />
-    {failed && <div className="relay-auth-help" role="status">
+    {failed && <div className="form-stack" role="status">
       <p>Не удалось выполнить проверку безопасности.</p>
-      <button className="relay-quiet" type="button" onClick={() => {
+      <button className="button quiet" type="button" onClick={() => {
         setFailed(false)
         onToken(null)
         setAttempt((value) => value + 1)

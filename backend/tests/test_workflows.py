@@ -13,7 +13,6 @@ from sqlalchemy.ext.asyncio import async_sessionmaker, create_async_engine
 from sqlalchemy.pool import NullPool
 
 from app.api.routers.accounts import passwords
-from app.api.routers.pins import catalog_items
 from app.core.config import get_settings
 from app.db.session import get_session
 from app.main import app
@@ -164,45 +163,6 @@ async def test_handle_signup_checks_turnstile_and_rotates_recovery_code(relay, m
     assert (
         await guest.post(login, json={**credentials, "password": new_password})
     ).status_code == 200
-
-
-async def test_public_pins_and_private_collections(relay):
-    clients, _ = relay
-    guest, owner, reader = (clients[key] for key in ("guest", "owner", "reader"))
-    upload = {
-        "data": {"kind": "image", "title": "Песчаные дюны", "description": "Снимок с берега"},
-        "files": {"file": ("image.png", png(), "image/png")},
-    }
-    assert (await guest.post("/api/v1/pins", **upload)).status_code == 401
-    posted = await owner.post("/api/v1/pins", **upload)
-    assert posted.status_code == 201, posted.text
-    pin = posted.json()
-    assert pin["author"]["username"] == "owner" and "email" not in pin["author"]
-    assert (await guest.get(pin["thumbnail"])).headers["content-type"] == "image/webp"
-    searched = await guest.get("/api/v1/pins", params={"q": "дюны"})
-    assert searched.json()["items"][0]["id"] == pin["id"]
-    assert (await guest.get("/api/v1/profiles/owner/pins")).json()["items"][0]["id"] == pin["id"]
-    full_pin = f"/api/v1/pins/{pin['id']}"
-    assert (await reader.delete(full_pin)).status_code == 403
-    result = await owner.post("/api/v1/pin-collections", json={"title": "Идеи"})
-    assert result.status_code == 201 and not result.json()["public"]
-    folder = f"/api/v1/pin-collections/{result.json()['id']}"
-    uploaded_entry = f"{folder}/pins/{pin['id']}"
-    catalog_id = next(iter(catalog_items()))
-    catalog_entry = f"{folder}/pins/{catalog_id}"
-    assert (await guest.get(folder)).status_code == 404
-    assert (await reader.put(uploaded_entry)).status_code == 404
-    for entry in (uploaded_entry, uploaded_entry, catalog_entry):
-        assert (await owner.put(entry)).status_code == 204
-    assert len((await owner.get(folder)).json()["items"]) == 2
-    assert (await owner.put(folder, json={"title": "Фото", "public": True})).status_code == 200
-    items = (await guest.get(folder)).json()["items"]
-    assert {item["material"]["id"] for item in items} == {pin["id"], catalog_id}
-    assert (await owner.delete(full_pin)).status_code == 204
-    assert (await guest.get(pin["thumbnail"])).status_code == 404
-    assert len((await guest.get(folder)).json()["items"]) == 1
-    assert (await owner.delete(folder)).status_code == 204
-    assert (await guest.get(folder)).status_code == 404
 
 
 async def test_board_rights_private_files_editors_and_version(relay):
