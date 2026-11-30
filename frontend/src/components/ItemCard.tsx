@@ -1,15 +1,22 @@
 // Карточка элемента: трек, фильм или изображение.
 import { useState, type FormEvent, type ReactNode } from 'react'
+import { useNavigate } from 'react-router-dom'
 import { api, ITEM_TYPES, parseTags, type Item } from '../api'
+import { useAuth } from '../auth'
+import LikeButton from './LikeButton'
 
 type Props = {
   item: Item
   canEdit: boolean
   onChange: (item: Item) => void
   children?: ReactNode // кнопки порядка, переноса и удаления
+  saveTargets?: { slug: string; title: string }[] // куда сохранить чужой элемент
 }
 
-export default function ItemCard({ item, canEdit, onChange, children }: Props) {
+export default function ItemCard({ item, canEdit, onChange, children, saveTargets }: Props) {
+  const { user } = useAuth()
+  const navigate = useNavigate()
+  const [saved, setSaved] = useState('')
   const [editing, setEditing] = useState(false)
   const [audio, setAudio] = useState('')
   const [error, setError] = useState('')
@@ -18,6 +25,17 @@ export default function ItemCard({ item, canEdit, onChange, children }: Props) {
     setError('')
     try {
       setAudio((await api<{ url: string }>(`/items/${item.id}/preview`)).url)
+    } catch (e) {
+      setError((e as Error).message)
+    }
+  }
+
+  async function copyTo(collection: string) {
+    setError('')
+    setSaved('')
+    try {
+      await api(`/items/${item.id}/save`, 'POST', { collection })
+      setSaved('Сохранено')
     } catch (e) {
       setError((e as Error).message)
     }
@@ -96,6 +114,41 @@ export default function ItemCard({ item, canEdit, onChange, children }: Props) {
         ) : (
           item.note && <p className="text-sm whitespace-pre-line italic">{item.note}</p>
         )}
+        <div className="flex flex-wrap items-center gap-2">
+          <LikeButton
+            path={`/items/${item.id}/like`}
+            liked={item.liked}
+            count={item.likes_count}
+            onChange={(like) => onChange({ ...item, ...like })}
+          />
+          {saveTargets &&
+            (saveTargets.length > 0 ? (
+              <select
+                aria-label="Сохранить в мою подборку"
+                value=""
+                className="button-light max-w-full"
+                onChange={(e) => copyTo(e.target.value)}
+              >
+                <option value="" disabled>
+                  Сохранить в…
+                </option>
+                {saveTargets.map((c) => (
+                  <option key={c.slug} value={c.slug}>
+                    {c.title}
+                  </option>
+                ))}
+              </select>
+            ) : (
+              <button
+                type="button"
+                className="button-light"
+                onClick={() => navigate(user ? '/collections' : '/login')}
+              >
+                {user ? 'Создайте подборку, чтобы сохранить' : 'Войдите, чтобы сохранить'}
+              </button>
+            ))}
+        </div>
+        {saved && <p className="text-sm text-green-700">{saved}</p>}
         {error && <p className="text-sm text-red-600">{error}</p>}
         {canEdit && (
           <div className="mt-auto flex flex-wrap gap-2 pt-2">

@@ -11,8 +11,12 @@ import {
 } from '../api'
 import { useAuth } from '../auth'
 import AddItem from '../components/AddItem'
+import Collaborators from '../components/Collaborators'
 import CollectionForm from '../components/CollectionForm'
+import Comments from '../components/Comments'
 import ItemCard from '../components/ItemCard'
+import LikeButton from '../components/LikeButton'
+import ReportButton from '../components/ReportButton'
 
 export default function CollectionPage() {
   const { slug } = useParams()
@@ -107,6 +111,15 @@ function CollectionView({ slug }: { slug: string }) {
             </span>
           ))}
         </p>
+        <div className="flex flex-wrap items-center gap-2">
+          <LikeButton
+            path={`/collections/${slug}/like`}
+            liked={data.liked}
+            count={data.likes_count}
+            onChange={(like) => setData((d) => d && { ...d, ...like })}
+          />
+          {user && !data.is_owner && <ReportButton target={{ collection: slug }} />}
+        </div>
         {data.is_owner && (
           <div className="flex gap-2">
             <button type="button" className="button-light" onClick={() => setEditing(!editing)}>
@@ -128,6 +141,7 @@ function CollectionView({ slug }: { slug: string }) {
           }}
         />
       )}
+      {data.can_edit && <Collaborators slug={slug} isOwner={data.is_owner} onLeft={() => navigate('/collections')} />}
       {data.can_edit && (
         <AddItem
           slug={slug}
@@ -169,7 +183,12 @@ function CollectionView({ slug }: { slug: string }) {
       <ul className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
         {shown.map((item, index) => (
           <li key={item.id}>
-            <ItemCard item={item} canEdit={data.can_edit} onChange={replaceItem}>
+            <ItemCard
+              item={item}
+              canEdit={data.can_edit}
+              onChange={replaceItem}
+              saveTargets={data.is_owner ? undefined : targets}
+            >
               {/* Порядок меняется только без фильтра, когда видны все соседи. */}
               {!filtered && (
                 <>
@@ -228,6 +247,7 @@ function CollectionView({ slug }: { slug: string }) {
           </li>
         ))}
       </ul>
+      <Comments slug={slug} />
     </div>
   )
 }

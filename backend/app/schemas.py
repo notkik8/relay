@@ -1,5 +1,6 @@
 """Форматы запросов и ответов API (с проверкой входных данных)."""
 
+from datetime import datetime
 from typing import Annotated, Literal
 
 from pydantic import (
@@ -10,6 +11,7 @@ from pydantic import (
     Field,
     HttpUrl,
     field_validator,
+    model_validator,
 )
 
 
@@ -139,6 +141,8 @@ class ItemOut(BaseModel):
     source_url: str | None
     note: str
     tags: list[str]
+    likes_count: int
+    liked: bool
 
 
 class CollectionOut(BaseModel):
@@ -151,9 +155,75 @@ class CollectionOut(BaseModel):
     tags: list[str]
     owner: ProfileOut
     items_count: int
+    likes_count: int
+    comments_count: int
 
 
 class CollectionPageOut(CollectionOut):
     items: list[ItemOut]
     can_edit: bool
     is_owner: bool
+    liked: bool
+
+
+class UserPageOut(ProfileOut):
+    followers_count: int
+    following_count: int
+    is_following: bool
+
+
+class LikeOut(BaseModel):
+    liked: bool
+    likes_count: int
+
+
+class CommentIn(BaseModel):
+    text: Annotated[str, Field(max_length=1000), AfterValidator(required_text)]
+
+
+class CommentOut(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
+    id: int
+    text: str
+    created_at: datetime
+    author: ProfileOut
+
+
+class UsernameIn(BaseModel):
+    username: str = Field(min_length=1, max_length=30)
+
+
+class NotificationOut(BaseModel):
+    id: int
+    type: Literal["follow", "like", "comment", "invite"]
+    actor: ProfileOut
+    collection_slug: str | None
+    collection_title: str | None
+    is_read: bool
+    created_at: datetime
+
+
+class ReportIn(BaseModel):
+    """Жалоба на подборку или на комментарий (ровно на что-то одно)."""
+
+    collection: str | None = None
+    comment_id: int | None = None
+    reason: Annotated[str, Field(max_length=500), AfterValidator(required_text)]
+
+    @model_validator(mode="after")
+    def one_target(self):
+        if (self.collection is None) == (self.comment_id is None):
+            raise ValueError("Укажите подборку или комментарий")
+        return self
+
+
+class TagOut(BaseModel):
+    name: str
+    collections_count: int
+
+
+class SearchOut(BaseModel):
+    collections: list[CollectionOut]
+    users: list[ProfileOut]
+    tags: list[TagOut]

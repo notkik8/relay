@@ -22,6 +22,9 @@ export default function CollectionGrid(props: { collections: Collection[]; empty
               <p className="text-sm text-stone-500">
                 {c.owner.display_name} · элементов: {c.items_count} · {VISIBILITY[c.visibility]}
               </p>
+              <p className="text-sm text-stone-500">
+                ♥ {c.likes_count} · комментариев: {c.comments_count}
+              </p>
             </div>
           </Link>
         </li>

@@ -12,8 +12,15 @@ from sqlalchemy import (
     Table,
     Text,
     func,
+    select,
 )
-from sqlalchemy.orm import DeclarativeBase, Mapped, mapped_column, relationship
+from sqlalchemy.orm import (
+    DeclarativeBase,
+    Mapped,
+    column_property,
+    mapped_column,
+    relationship,
+)
 
 
 class Base(DeclarativeBase):
@@ -193,3 +200,21 @@ class Report(Base):
     reason: Mapped[str] = mapped_column(String(500))
     status: Mapped[str] = mapped_column(String(10), default="open")
     created_at: Mapped[datetime] = created_column()
+
+
+def count_of(model, *conditions):
+    """Счётчик, который база вычисляет вместе с самой записью."""
+    query = select(func.count()).select_from(model).where(*conditions)
+    return column_property(query.correlate_except(model, User).scalar_subquery())
+
+
+Collection.items_count = count_of(Item, Item.collection_id == Collection.id)
+Collection.likes_count = count_of(CollectionLike, CollectionLike.collection_id == Collection.id)
+# Скрытые комментарии и комментарии заблокированных не считаются.
+Collection.comments_count = count_of(
+    Comment,
+    Comment.collection_id == Collection.id,
+    ~Comment.is_hidden,
+    Comment.author_id.not_in(select(User.id).where(User.is_blocked)),
+)
+Item.likes_count = count_of(ItemLike, ItemLike.item_id == Item.id)

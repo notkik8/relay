@@ -78,6 +78,8 @@ export type Item = {
   source_url: string | null
   note: string
   tags: string[]
+  likes_count: number
+  liked: boolean
 }
 
 export type Collection = {
@@ -90,12 +92,15 @@ export type Collection = {
   tags: string[]
   owner: Profile
   items_count: number
+  likes_count: number
+  comments_count: number
 }
 
 export type CollectionPage = Collection & {
   items: Item[]
   can_edit: boolean
   is_owner: boolean
+  liked: boolean
 }
 
 export type CatalogResult = Pick<
@@ -118,3 +123,32 @@ export function imageForm(file: File): FormData {
   form.append('file', file)
   return form
 }
+
+export type UserPage = Profile & {
+  followers_count: number
+  following_count: number
+  is_following: boolean
+}
+
+export type Like = { liked: boolean; likes_count: number }
+
+export type Comment = { id: number; text: string; created_at: string; author: Profile }
+
+export type Notification = {
+  id: number
+  type: 'follow' | 'like' | 'comment' | 'invite'
+  actor: Profile
+  collection_slug: string | null
+  collection_title: string | null
+  is_read: boolean
+  created_at: string
+}
+
+export type SearchResult = {
+  collections: Collection[]
+  users: Profile[]
+  tags: { name: string; collections_count: number }[]
+}
+
+export const formatDate = (value: string) =>
+  new Date(value).toLocaleString('ru-RU', { dateStyle: 'medium', timeStyle: 'short' })

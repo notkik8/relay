@@ -5,7 +5,9 @@ import AuthPage from './pages/AuthPage'
 import CollectionPage from './pages/CollectionPage'
 import HomePage from './pages/HomePage'
 import MyCollectionsPage from './pages/MyCollectionsPage'
+import NotificationsPage from './pages/NotificationsPage'
 import ProfilePage from './pages/ProfilePage'
+import SearchPage from './pages/SearchPage'
 import SettingsPage from './pages/SettingsPage'
 
 export default function App() {
@@ -25,6 +27,11 @@ export default function App() {
           <Route
             path="/register"
             element={user ? <Navigate to="/" /> : <AuthPage key="register" mode="register" />}
+          />
+          <Route path="/search" element={<SearchPage />} />
+          <Route
+            path="/notifications"
+            element={user ? <NotificationsPage /> : <Navigate to="/login" />}
           />
           <Route path="/c/:slug" element={<CollectionPage />} />
           <Route

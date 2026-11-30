@@ -10,7 +10,7 @@ from app import catalog
 from app.access import can_edit, get_editable, get_owned, get_visible
 from app.database import get_db
 from app.images import save_image
-from app.models import Collaborator, Collection, Item, User
+from app.models import Collaborator, Collection, CollectionLike, Item, ItemLike, User
 from app.schemas import (
     CatalogItemIn,
     CollectionIn,
@@ -21,29 +21,34 @@ from app.schemas import (
     OrderIn,
 )
 from app.security import current_user, optional_user
+from app.serializers import item_out, list_query, summaries, summary
 from app.services import delete_unused_images, get_tags
 
 router = APIRouter(prefix="/api/collections", tags=["collections"])
 
 
-def item_out(item: Item) -> dict:
-    fields = ("id", "type", "title", "creator", "cover_url", "source_url", "note")
-    return {f: getattr(item, f) for f in fields} | {"tags": sorted(t.name for t in item.tags)}
-
-
-def summary(collection: Collection) -> dict:
-    fields = ("slug", "title", "description", "cover", "visibility", "is_hidden", "owner")
-    return {f: getattr(collection, f) for f in fields} | {
-        "tags": sorted(t.name for t in collection.tags),
-        "items_count": len(collection.items),
-    }
-
-
 def page(db: Session, collection: Collection, user: User | None) -> dict:
+    liked_items = set()
+    liked = False
+    if user:
+        query = (
+            select(ItemLike.item_id)
+            .join(Item)
+            .where(ItemLike.user_id == user.id, Item.collection_id == collection.id)
+        )
+        liked_items = set(db.scalars(query))
+        liked = db.get(CollectionLike, (user.id, collection.id)) is not None
+    items = db.scalars(
+        select(Item)
+        .where(Item.collection_id == collection.id)
+        .options(selectinload(Item.tags))
+        .order_by(Item.position, Item.id)
+    )
     return summary(collection) | {
-        "items": [item_out(i) for i in collection.items],
+        "items": [item_out(i, i.id in liked_items) for i in items],
         "can_edit": user is not None and can_edit(db, collection, user),
         "is_owner": user is not None and user.id == collection.owner_id,
+        "liked": liked,
     }
 
 
@@ -51,13 +56,8 @@ def page(db: Session, collection: Collection, user: User | None) -> dict:
 def my_collections(user: User = Depends(current_user), db: Session = Depends(get_db)):
     """Свои подборки и те, где пользователь соавтор."""
     shared = select(Collaborator.collection_id).where(Collaborator.user_id == user.id)
-    query = (
-        select(Collection)
-        .where(or_(Collection.owner_id == user.id, Collection.id.in_(shared)))
-        .options(selectinload(Collection.items), selectinload(Collection.tags))
-        .order_by(Collection.id.desc())
-    )
-    return [summary(c) for c in db.scalars(query)]
+    query = list_query().where(or_(Collection.owner_id == user.id, Collection.id.in_(shared)))
+    return summaries(db, query.order_by(Collection.id.desc()))
 
 
 @router.post("", response_model=CollectionPageOut, status_code=201)

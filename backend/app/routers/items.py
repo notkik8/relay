@@ -8,9 +8,9 @@ from app import catalog
 from app.access import can_edit, can_view, get_editable
 from app.database import get_db
 from app.models import Item, User
-from app.routers.collections import item_out
 from app.schemas import ItemOut, ItemPatch, MoveIn
 from app.security import current_user, optional_user
+from app.serializers import one_item_out
 from app.services import delete_unused_images, get_tags
 
 router = APIRouter(prefix="/api/items", tags=["items"])
@@ -41,7 +41,7 @@ def update(
     item.note = data.note.strip()
     item.tags = get_tags(db, data.tags)
     db.commit()
-    return item_out(item)
+    return one_item_out(db, item, user)
 
 
 @router.delete("/{item_id}", status_code=204)
