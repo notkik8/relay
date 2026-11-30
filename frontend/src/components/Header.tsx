@@ -11,6 +11,7 @@ export default function Header() {
         </Link>
         {user ? (
           <>
+            <Link to="/collections">Мои подборки</Link>
             <Link to={`/users/${user.username}`}>{user.display_name}</Link>
             <Link to="/settings">Настройки</Link>
             <button type="button" className="cursor-pointer" onClick={signOut}>

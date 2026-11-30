@@ -1,11 +1,8 @@
 // Редактирование профиля: имя, описание, аватар.
 import { useState, type ChangeEvent, type FormEvent } from 'react'
-import { api, type Me } from '../api'
+import { api, IMAGE_TYPES, imageForm, type Me } from '../api'
 import { useAuth } from '../auth'
 import Avatar from '../components/Avatar'
-
-const MAX_BYTES = 10 * 1024 * 1024
-const TYPES = ['image/jpeg', 'image/png', 'image/webp']
 
 export default function SettingsPage() {
   const { user, setUser } = useAuth()
@@ -33,15 +30,7 @@ export default function SettingsPage() {
     const file = event.target.files?.[0]
     event.target.value = ''
     if (!file) return
-    // Проверка на клиенте; сервер проверяет файл ещё раз.
-    if (!TYPES.includes(file.type) || file.size > MAX_BYTES) {
-      setMessage('')
-      setError('Нужно изображение JPEG, PNG или WebP не больше 10 МБ')
-      return
-    }
-    const form = new FormData()
-    form.append('file', file)
-    send(() => api<Me>('/users/me/avatar', 'PUT', form), 'Аватар обновлён')
+    send(async () => api<Me>('/users/me/avatar', 'PUT', imageForm(file)), 'Аватар обновлён')
   }
 
   return (
@@ -51,7 +40,7 @@ export default function SettingsPage() {
         <Avatar user={user!} />
         <label className="block min-w-0">
           Новый аватар
-          <input type="file" accept={TYPES.join()} onChange={uploadAvatar} className="input" />
+          <input type="file" accept={IMAGE_TYPES.join()} onChange={uploadAvatar} className="input" />
         </label>
       </div>
       <form onSubmit={saveProfile} className="space-y-4">

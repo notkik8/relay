@@ -6,8 +6,9 @@ from sqlalchemy.orm import Session
 
 from app.database import get_db
 from app.images import delete_image, save_image
-from app.models import User
-from app.schemas import MeOut, ProfileIn, ProfileOut
+from app.models import Collection, User
+from app.routers.collections import summary
+from app.schemas import CollectionOut, MeOut, ProfileIn, ProfileOut
 from app.security import current_user
 
 router = APIRouter(prefix="/api/users", tags=["users"])
@@ -43,3 +44,15 @@ def get_profile(username: str, db: Session = Depends(get_db)):
     if user is None or user.is_blocked:
         raise HTTPException(404, "Пользователь не найден")
     return user
+
+
+@router.get("/{username}/collections", response_model=list[CollectionOut])
+def get_user_collections(username: str, db: Session = Depends(get_db)):
+    """Публичные подборки пользователя (видны и гостю)."""
+    user = get_profile(username, db)
+    query = select(Collection).where(
+        Collection.owner_id == user.id,
+        Collection.visibility == "public",
+        ~Collection.is_hidden,
+    )
+    return [summary(c) for c in db.scalars(query.order_by(Collection.id.desc()))]

@@ -96,6 +96,9 @@ class Collection(Base):
 
     owner: Mapped[User] = relationship()
     tags: Mapped[list[Tag]] = relationship(secondary=collection_tags)
+    items: Mapped[list["Item"]] = relationship(
+        order_by="(Item.position, Item.id)", passive_deletes="all"
+    )
 
 
 class Item(Base):
@@ -116,6 +119,7 @@ class Item(Base):
     created_at: Mapped[datetime] = created_column()
 
     tags: Mapped[list[Tag]] = relationship(secondary=item_tags)
+    collection: Mapped[Collection] = relationship(viewonly=True)
 
 
 class Follow(Base):

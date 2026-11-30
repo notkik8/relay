@@ -2,7 +2,9 @@ import { Navigate, Route, Routes } from 'react-router-dom'
 import { useAuth } from './auth'
 import Header from './components/Header'
 import AuthPage from './pages/AuthPage'
+import CollectionPage from './pages/CollectionPage'
 import HomePage from './pages/HomePage'
+import MyCollectionsPage from './pages/MyCollectionsPage'
 import ProfilePage from './pages/ProfilePage'
 import SettingsPage from './pages/SettingsPage'
 
@@ -23,6 +25,11 @@ export default function App() {
           <Route
             path="/register"
             element={user ? <Navigate to="/" /> : <AuthPage key="register" mode="register" />}
+          />
+          <Route path="/c/:slug" element={<CollectionPage />} />
+          <Route
+            path="/collections"
+            element={user ? <MyCollectionsPage /> : <Navigate to="/login" />}
           />
           <Route path="/users/:username" element={<ProfilePage />} />
           <Route path="/settings" element={user ? <SettingsPage /> : <Navigate to="/login" />} />

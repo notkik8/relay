@@ -53,3 +53,68 @@ export async function api<T>(path: string, method = 'GET', body?: object): Promi
   }
   return data as T
 }
+
+export type Visibility = 'public' | 'link' | 'private'
+export type ItemType = 'track' | 'movie' | 'image'
+
+export const VISIBILITY: Record<Visibility, string> = {
+  public: 'Публичная',
+  link: 'По ссылке',
+  private: 'Приватная',
+}
+
+export const ITEM_TYPES: Record<ItemType, string> = {
+  track: 'Трек',
+  movie: 'Фильм',
+  image: 'Изображение',
+}
+
+export type Item = {
+  id: number
+  type: ItemType
+  title: string
+  creator: string
+  cover_url: string | null
+  source_url: string | null
+  note: string
+  tags: string[]
+}
+
+export type Collection = {
+  slug: string
+  title: string
+  description: string
+  cover: string | null
+  visibility: Visibility
+  is_hidden: boolean
+  tags: string[]
+  owner: Profile
+  items_count: number
+}
+
+export type CollectionPage = Collection & {
+  items: Item[]
+  can_edit: boolean
+  is_owner: boolean
+}
+
+export type CatalogResult = Pick<
+  Item,
+  'title' | 'creator' | 'cover_url' | 'source_url'
+> & { external_id: string }
+
+// «осень, кино» -> ['осень', 'кино']
+export const parseTags = (text: string) => text.split(',').map((t) => t.trim()).filter(Boolean)
+
+const MAX_BYTES = 10 * 1024 * 1024
+export const IMAGE_TYPES = ['image/jpeg', 'image/png', 'image/webp']
+
+// Проверка файла на клиенте; сервер проверяет его ещё раз.
+export function imageForm(file: File): FormData {
+  if (!IMAGE_TYPES.includes(file.type) || file.size > MAX_BYTES) {
+    throw new Error('Нужно изображение JPEG, PNG или WebP не больше 10 МБ')
+  }
+  const form = new FormData()
+  form.append('file', file)
+  return form
+}

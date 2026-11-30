@@ -19,6 +19,7 @@ services:
       DATABASE_URL: postgresql+psycopg://${POSTGRES_USER:-relay}:${POSTGRES_PASSWORD:-relay}@db:5432/${POSTGRES_DB:-relay}
       JWT_SECRET: ${JWT_SECRET:?задайте JWT_SECRET в .env}
       MEDIA_DIR: /data/media
+      TMDB_API_KEY: ${TMDB_API_KEY:-}
     volumes:
       - uploads:/data/media
     depends_on:

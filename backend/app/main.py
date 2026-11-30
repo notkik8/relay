@@ -6,11 +6,14 @@ from fastapi import FastAPI
 from fastapi.staticfiles import StaticFiles
 
 from app.config import settings
-from app.routers import auth, users
+from app.routers import auth, catalog, collections, items, users
 
 app = FastAPI(title="Relay", docs_url="/api/docs", openapi_url="/api/openapi.json")
 app.include_router(auth.router)
 app.include_router(users.router)
+app.include_router(collections.router)
+app.include_router(items.router)
+app.include_router(catalog.router)
 
 Path(settings.media_dir).mkdir(parents=True, exist_ok=True)
 app.mount("/media", StaticFiles(directory=settings.media_dir), name="media")

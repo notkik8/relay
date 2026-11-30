@@ -7,7 +7,9 @@
 
 ## Запуск
 
-Скопируйте `.env.example` в `.env`, задайте `JWT_SECRET`, затем:
+Скопируйте `.env.example` в `.env` и задайте `JWT_SECRET`.
+Для поиска фильмов нужен `TMDB_API_KEY`: ключ API (v3) из настроек аккаунта на themoviedb.org.
+Музыка (Deezer) работает без ключа. Затем:
 
 ```bash
 docker compose up -d --build

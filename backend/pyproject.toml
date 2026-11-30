@@ -15,10 +15,11 @@ dependencies = [
     "pwdlib[argon2]",
     "python-multipart",
     "pillow",
+    "httpx",
 ]
 
 [dependency-groups]
-dev = ["pytest", "httpx", "ruff"]
+dev = ["pytest", "ruff"]
 
 [tool.ruff]
 line-length = 100

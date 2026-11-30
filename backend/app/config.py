@@ -10,6 +10,7 @@ class Settings(BaseSettings):
     jwt_secret: str = Field(min_length=32)
     token_hours: int = 24
     media_dir: str = "media"
+    tmdb_api_key: str = ""
 
 
 settings = Settings()
