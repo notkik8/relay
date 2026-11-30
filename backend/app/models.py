@@ -202,6 +202,21 @@ class Report(Base):
     created_at: Mapped[datetime] = created_column()
 
 
+class ModerationAction(Base):
+    """Журнал действий администратора: что сделано и по какой причине."""
+
+    __tablename__ = "moderation_actions"
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    admin_id: Mapped[int | None] = mapped_column(ForeignKey("users.id", ondelete="SET NULL"))
+    action: Mapped[str] = mapped_column(String(50))
+    target: Mapped[str] = mapped_column(String(300))  # описание текстом: объект могут удалить
+    reason: Mapped[str] = mapped_column(String(500), default="")
+    created_at: Mapped[datetime] = created_column()
+
+    admin: Mapped[User | None] = relationship()
+
+
 def count_of(model, *conditions):
     """Счётчик, который база вычисляет вместе с самой записью."""
     query = select(func.count()).select_from(model).where(*conditions)

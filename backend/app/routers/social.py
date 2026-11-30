@@ -133,12 +133,10 @@ def unlike_item(item_id: int, user: User = Depends(current_user), db: Session = 
 @router.get("/collections/{slug}/comments", response_model=list[CommentOut])
 def comments(slug: str, user: User | None = Depends(optional_user), db: Session = Depends(get_db)):
     collection = get_visible(db, slug, user)
-    query = (
-        select(Comment)
-        .join(Comment.author)
-        .where(Comment.collection_id == collection.id, ~Comment.is_hidden, ~User.is_blocked)
-        .order_by(Comment.id)
-    )
+    query = select(Comment).join(Comment.author).where(Comment.collection_id == collection.id)
+    if user is None or user.role != "admin":
+        query = query.where(~Comment.is_hidden, ~User.is_blocked)
+    query = query.order_by(Comment.id)
     return db.scalars(query).all()
 
 

@@ -188,6 +188,7 @@ class CommentOut(BaseModel):
     text: str
     created_at: datetime
     author: ProfileOut
+    is_hidden: bool  # скрытые комментарии получает только администратор
 
 
 class UsernameIn(BaseModel):
@@ -227,3 +228,67 @@ class SearchOut(BaseModel):
     collections: list[CollectionOut]
     users: list[ProfileOut]
     tags: list[TagOut]
+
+
+class ReasonIn(BaseModel):
+    reason: Annotated[str, Field(max_length=500), AfterValidator(required_text)]
+
+
+class AdminUserOut(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
+    id: int
+    username: str
+    email: str
+    display_name: str
+    role: str
+    is_blocked: bool
+    created_at: datetime
+
+
+class AdminUserPageOut(AdminUserOut):
+    bio: str
+    block_reason: str | None
+    followers_count: int
+    comments_count: int
+    reports_count: int
+    collections: list[CollectionOut]
+
+
+class ReportStatusIn(BaseModel):
+    status: Literal["resolved", "rejected"]
+
+
+class AdminReportOut(BaseModel):
+    id: int
+    reason: str
+    status: Literal["open", "resolved", "rejected"]
+    created_at: datetime
+    reporter: str
+    collection_slug: str | None
+    collection_title: str | None
+    collection_hidden: bool
+    comment_id: int | None
+    comment_text: str | None
+    comment_hidden: bool
+    author: str | None  # чей контент
+
+
+class LogOut(BaseModel):
+    id: int
+    admin: str | None
+    action: str
+    target: str
+    reason: str
+    created_at: datetime
+
+
+class StatsOut(BaseModel):
+    users: int
+    blocked_users: int
+    collections: int
+    tracks: int
+    movies: int
+    images: int
+    comments: int
+    open_reports: int

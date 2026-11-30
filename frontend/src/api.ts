@@ -46,6 +46,10 @@ export async function api<T>(path: string, method = 'GET', body?: object): Promi
 
   const data = await response.json().catch(() => null)
   if (!response.ok) {
+    if (response.status === 401 && token) {
+      setToken(null)
+      window.dispatchEvent(new Event('session-expired'))
+    }
     // FastAPI возвращает строку, а при ошибке проверки полей список.
     const message =
       typeof data?.detail === 'string' ? data.detail : 'Проверьте правильность заполнения полей'
@@ -132,7 +136,13 @@ export type UserPage = Profile & {
 
 export type Like = { liked: boolean; likes_count: number }
 
-export type Comment = { id: number; text: string; created_at: string; author: Profile }
+export type Comment = {
+  id: number
+  text: string
+  created_at: string
+  author: Profile
+  is_hidden: boolean
+}
 
 export type Notification = {
   id: number
@@ -152,3 +162,64 @@ export type SearchResult = {
 
 export const formatDate = (value: string) =>
   new Date(value).toLocaleString('ru-RU', { dateStyle: 'medium', timeStyle: 'short' })
+
+// Причина обязательна для действий модератора. null означает «отменено».
+export function askReason(question: string): { reason: string } | null {
+  const reason = window.prompt(question)?.trim()
+  return reason ? { reason: reason.slice(0, 500) } : null
+}
+
+export type AdminUser = {
+  id: number
+  username: string
+  email: string
+  display_name: string
+  role: 'user' | 'admin'
+  is_blocked: boolean
+  created_at: string
+}
+
+export type AdminUserPage = AdminUser & {
+  bio: string
+  block_reason: string | null
+  followers_count: number
+  comments_count: number
+  reports_count: number
+  collections: Collection[]
+}
+
+export type AdminReport = {
+  id: number
+  reason: string
+  status: 'open' | 'resolved' | 'rejected'
+  created_at: string
+  reporter: string
+  collection_slug: string | null
+  collection_title: string | null
+  collection_hidden: boolean
+  comment_id: number | null
+  comment_text: string | null
+  comment_hidden: boolean
+  author: string | null
+}
+
+export type LogEntry = {
+  id: number
+  admin: string | null
+  action: string
+  target: string
+  reason: string
+  created_at: string
+}
+
+export type Stats = Record<
+  | 'users'
+  | 'blocked_users'
+  | 'collections'
+  | 'tracks'
+  | 'movies'
+  | 'images'
+  | 'comments'
+  | 'open_reports',
+  number
+>

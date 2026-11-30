@@ -53,6 +53,7 @@ export default function Header() {
             <Link to="/notifications">Уведомления{unread > 0 && ` (${unread})`}</Link>
             <Link to={`/users/${user.username}`}>{user.display_name}</Link>
             <Link to="/settings">Настройки</Link>
+            {user.role === 'admin' && <Link to="/admin">Админ-панель</Link>}
             <button
               type="button"
               className="cursor-pointer"

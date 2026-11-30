@@ -16,6 +16,7 @@ import CollectionForm from '../components/CollectionForm'
 import Comments from '../components/Comments'
 import ItemCard from '../components/ItemCard'
 import LikeButton from '../components/LikeButton'
+import ModerationButtons from '../components/ModerationButtons'
 import ReportButton from '../components/ReportButton'
 
 export default function CollectionPage() {
@@ -120,6 +121,14 @@ function CollectionView({ slug }: { slug: string }) {
           />
           {user && !data.is_owner && <ReportButton target={{ collection: slug }} />}
         </div>
+        {user?.role === 'admin' && (
+          <ModerationButtons
+            path={`/admin/collections/${slug}`}
+            hidden={data.is_hidden}
+            name="подборку"
+            onDone={(deleted) => (deleted ? navigate('/') : load())}
+          />
+        )}
         {data.is_owner && (
           <div className="flex gap-2">
             <button type="button" className="button-light" onClick={() => setEditing(!editing)}>

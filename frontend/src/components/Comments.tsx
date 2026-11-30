@@ -1,8 +1,9 @@
 // Комментарии к подборке.
-import { useEffect, useState, type FormEvent } from 'react'
+import { useCallback, useEffect, useState, type FormEvent } from 'react'
 import { Link } from 'react-router-dom'
 import { api, formatDate, type Comment } from '../api'
 import { useAuth } from '../auth'
+import ModerationButtons from './ModerationButtons'
 import ReportButton from './ReportButton'
 
 export default function Comments({ slug }: { slug: string }) {
@@ -11,11 +12,17 @@ export default function Comments({ slug }: { slug: string }) {
   const [error, setError] = useState('')
   const url = `/collections/${slug}/comments`
 
+  const load = useCallback(
+    () =>
+      api<Comment[]>(url)
+        .then(setComments)
+        .catch((e: Error) => setError(e.message)),
+    [url],
+  )
+
   useEffect(() => {
-    api<Comment[]>(url)
-      .then(setComments)
-      .catch((e: Error) => setError(e.message))
-  }, [url])
+    load()
+  }, [load])
 
   async function add(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
@@ -51,6 +58,7 @@ export default function Comments({ slug }: { slug: string }) {
                 {c.author.display_name}
               </Link>{' '}
               · {formatDate(c.created_at)}
+              {c.is_hidden && ' · скрыт модератором'}
             </p>
             <p className="whitespace-pre-line">{c.text}</p>
             {user?.id === c.author.id ? (
@@ -63,6 +71,14 @@ export default function Comments({ slug }: { slug: string }) {
               </button>
             ) : (
               user && <ReportButton target={{ comment_id: c.id }} />
+            )}
+            {user?.role === 'admin' && (
+              <ModerationButtons
+                path={`/admin/comments/${c.id}`}
+                hidden={c.is_hidden}
+                name="комментарий"
+                onDone={load}
+              />
             )}
           </li>
         ))}

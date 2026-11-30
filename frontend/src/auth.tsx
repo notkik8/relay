@@ -26,6 +26,12 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       .finally(() => setLoading(false))
   }, [])
 
+  useEffect(() => {
+    const expired = () => setUser(null)
+    window.addEventListener('session-expired', expired)
+    return () => window.removeEventListener('session-expired', expired)
+  }, [])
+
   async function signIn(path: string, body: object) {
     setToken(null)
     const result = await api<{ token: string; user: Me }>(path, 'POST', body)
