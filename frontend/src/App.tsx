@@ -1,32 +1,34 @@
-import { lazy, Suspense } from 'react'
-import { Route, Routes } from 'react-router-dom'
-import { Layout } from './components/Layout'
-import { Loading } from './components/UI'
-import { AuthPage } from './pages/AuthPage'
-import { BoardRoute, NewBoardPage } from './pages/BoardPage'
-import { NotificationsPage, ProfilePage, SearchPage } from './pages/Community'
-import { FeedPage } from './pages/FeedPage'
-import { NotFoundPage } from './pages/NotFoundPage'
-
-const AdminPage = lazy(() => import('./pages/AdminPage'))
+import { Navigate, Route, Routes } from 'react-router-dom'
+import { useAuth } from './auth'
+import Header from './components/Header'
+import AuthPage from './pages/AuthPage'
+import HomePage from './pages/HomePage'
+import ProfilePage from './pages/ProfilePage'
+import SettingsPage from './pages/SettingsPage'
 
 export default function App() {
-  return <Routes>
-    <Route path="login" element={<AuthPage key="login" />} />
-    <Route path="register" element={<AuthPage key="register" mode="register" />} />
-    <Route path="recover" element={<AuthPage key="recover" mode="recover" />} />
-    <Route element={<Layout />}>
-      <Route index element={<FeedPage />} />
-      <Route path="following" element={<FeedPage mode="following" />} />
-      <Route path="mine" element={<FeedPage mode="mine" />} />
-      <Route path="search" element={<SearchPage />} />
-      <Route path="new" element={<NewBoardPage />} />
-      <Route path="b/:key" element={<BoardRoute />} />
-      <Route path="b/:key/edit" element={<BoardRoute editing />} />
-      <Route path="u/:username" element={<ProfilePage />} />
-      <Route path="notifications" element={<NotificationsPage />} />
-      <Route path="admin" element={<Suspense fallback={<Loading />}><AdminPage /></Suspense>} />
-      <Route path="*" element={<NotFoundPage />} />
-    </Route>
-  </Routes>
+  const { user, loading } = useAuth()
+  if (loading) return <p className="p-8 text-center">Загрузка…</p>
+
+  return (
+    <>
+      <Header />
+      <main className="mx-auto max-w-5xl px-4 py-8">
+        <Routes>
+          <Route path="/" element={<HomePage />} />
+          <Route
+            path="/login"
+            element={user ? <Navigate to="/" /> : <AuthPage key="login" mode="login" />}
+          />
+          <Route
+            path="/register"
+            element={user ? <Navigate to="/" /> : <AuthPage key="register" mode="register" />}
+          />
+          <Route path="/users/:username" element={<ProfilePage />} />
+          <Route path="/settings" element={user ? <SettingsPage /> : <Navigate to="/login" />} />
+          <Route path="*" element={<p>Страница не найдена</p>} />
+        </Routes>
+      </main>
+    </>
+  )
 }
