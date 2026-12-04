@@ -1,48 +1,29 @@
-from urllib.parse import urlsplit
+"""Точка входа серверной части."""
 
-from fastapi import FastAPI, Request
-from fastapi.middleware.cors import CORSMiddleware
-from fastapi.responses import JSONResponse
+from pathlib import Path
 
-from app.api import api_router
-from app.api.routers.health import router as health_router
-from app.core.config import get_settings
+from fastapi import FastAPI
+from fastapi.staticfiles import StaticFiles
 
+from app.config import settings
+from app.limits import LimitRequests
+from app.routers import admin, auth, catalog, collections, feed, items, social, users
 
-def create_app() -> FastAPI:
-    settings = get_settings()
-    prefix = f"{settings.api_prefix}/v1"
-    app = FastAPI(
-        title=settings.app_name,
-        openapi_url=f"{prefix}/openapi.json",
-        docs_url="/api/docs",
-    )
-    app.add_middleware(
-        CORSMiddleware,
-        allow_origins=settings.cors_origins,
-        allow_credentials=True,
-        allow_methods=["*"],
-        allow_headers=["*"],
-    )
+app = FastAPI(title="Relay", docs_url="/api/docs", openapi_url="/api/openapi.json")
+app.add_middleware(LimitRequests, limit=settings.db_connections)
+app.include_router(auth.router)
+app.include_router(users.router)
+app.include_router(collections.router)
+app.include_router(items.router)
+app.include_router(catalog.router)
+app.include_router(feed.router)
+app.include_router(social.router)
+app.include_router(admin.router)
 
-    @app.middleware("http")
-    async def protect_session(request: Request, call_next):
-        if request.method in {"POST", "PUT", "PATCH", "DELETE"}:
-            origin = request.headers.get("origin")
-            host = request.headers.get("host")
-            allowed = origin is None or (
-                urlsplit(origin).netloc == host or origin in settings.cors_origins
-            )
-            if not allowed:
-                return JSONResponse({"detail": "Источник запроса недоступен"}, status_code=403)
-        response = await call_next(request)
-        if request.url.path.startswith(prefix):
-            response.headers.setdefault("Cache-Control", "private, no-store")
-        return response
-
-    app.include_router(health_router, prefix=settings.api_prefix, include_in_schema=False)
-    app.include_router(api_router, prefix=prefix)
-    return app
+Path(settings.media_dir).mkdir(parents=True, exist_ok=True)
+app.mount("/media", StaticFiles(directory=settings.media_dir), name="media")
 
 
-app = create_app()
+@app.get("/api/health")
+def health():
+    return {"status": "ok"}

@@ -16,3 +16,5 @@ dist/
 /backend/media/
 /.relay-skills/
 /backups/
+
+media/

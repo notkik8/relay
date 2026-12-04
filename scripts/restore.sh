@@ -1,27 +1,25 @@
 #!/bin/sh
+# Восстановление из копии. Текущие данные базы будут заменены.
+# Использование: ./scripts/restore.sh backups/2026-11-30
 set -eu
-
-source=${1:?Укажите каталог с резервной копией}
-: "${COMPOSE_PROJECT_NAME:?Укажите имя отдельного проекта Compose}"
-(cd "$source" && shasum -a 256 -c SHA256SUMS)
-
-docker compose up -d --wait postgres
-objects=$(docker compose exec -T postgres sh -c \
-    'psql -XAt -U "$POSTGRES_USER" "$POSTGRES_DB" -c "SELECT count(*) FROM pg_tables WHERE schemaname = current_schema()"')
-if [ "$objects" != "0" ]; then
-    printf '%s\n' 'Восстановление требует пустой базы данных.' >&2
+[ $# -eq 1 ] && [ -f "$1/db.dump" ] && [ -f "$1/media.tar" ] || {
+    echo "Использование: $0 <папка с db.dump и media.tar>" >&2
     exit 1
-fi
+}
+dir=$(cd "$1" && pwd)
+cd "$(dirname "$0")/.."
 
-docker compose run --rm --no-deps -T --entrypoint sh api -c '
-    set -eu
-    if [ -n "$(ls -A /data/media)" ]; then
-        echo "Том изображений должен быть пустым." >&2
-        exit 1
-    fi
-    tar -C /data/media -xzf -
-' < "$source/media.tar.gz"
-docker compose exec -T postgres sh -c \
-    'pg_restore --exit-on-error --single-transaction --no-owner --no-privileges -U "$POSTGRES_USER" -d "$POSTGRES_DB"' \
-    < "$source/db.dump"
-SEED_DEMO=false docker compose up -d --wait
+printf 'Текущая база будет заменена копией из %s. Продолжить? [yes/no] ' "$dir"
+read -r answer
+[ "$answer" = "yes" ] || exit 1
+
+docker compose up -d --wait db
+docker compose stop api
+docker compose exec -T db sh -c '
+    dropdb -U "$POSTGRES_USER" --force --if-exists "$POSTGRES_DB" &&
+    createdb -U "$POSTGRES_USER" "$POSTGRES_DB"'
+docker compose exec -T db sh -c \
+    'pg_restore -U "$POSTGRES_USER" -d "$POSTGRES_DB" --exit-on-error' < "$dir/db.dump"
+docker compose run --rm --no-deps -T api tar -C /data/media -xf - < "$dir/media.tar"
+docker compose up -d
+echo "Данные восстановлены"
