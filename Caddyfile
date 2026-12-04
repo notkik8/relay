@@ -1,0 +1,4 @@
+# HTTPS: Caddy сам получает сертификат для домена и передаёт запросы в nginx.
+{$RELAY_DOMAIN:localhost} {
+	reverse_proxy web:80
+}

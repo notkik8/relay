@@ -47,3 +47,44 @@ npm run dev
 cd backend
 TEST_DATABASE_URL=postgresql+psycopg://relay@localhost:5432/relay_test uv run pytest
 ```
+
+## Резервная копия и восстановление
+
+```bash
+./scripts/backup.sh backups/2026-11-30
+```
+
+```bash
+./scripts/restore.sh backups/2026-11-30
+```
+
+Копия содержит базу и загруженные изображения. На время копирования сервер останавливается.
+Восстановление заменяет текущую базу и перед этим спрашивает подтверждение.
+
+## Развёртывание на сервере (HTTPS)
+
+Нужен Linux-сервер с Docker, доменом и открытыми портами 80 и 443.
+В `.env` задайте `RELAY_DOMAIN`, новые `POSTGRES_PASSWORD` и `JWT_SECRET`, затем:
+
+```bash
+docker compose --profile https up -d --build
+```
+
+Сертификат Caddy получает сам. Обновление программы выполняется той же командой:
+данные лежат в томах Docker, изменения базы применяются миграциями.
+
+## Проверка нагрузки
+
+Только на отдельном стенде, так как создаются тестовые данные:
+
+```bash
+RELAY_PORT=8099 docker compose -p relaytest up -d --build
+```
+
+```bash
+cd backend && uv run --with httpx python ../scripts/load_test.py http://127.0.0.1:8099
+```
+
+```bash
+RELAY_PORT=8099 docker compose -p relaytest down -v
+```

@@ -6,9 +6,11 @@ from fastapi import FastAPI
 from fastapi.staticfiles import StaticFiles
 
 from app.config import settings
+from app.limits import LimitRequests
 from app.routers import admin, auth, catalog, collections, feed, items, social, users
 
 app = FastAPI(title="Relay", docs_url="/api/docs", openapi_url="/api/openapi.json")
+app.add_middleware(LimitRequests, limit=settings.db_connections)
 app.include_router(auth.router)
 app.include_router(users.router)
 app.include_router(collections.router)
