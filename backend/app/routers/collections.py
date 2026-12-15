@@ -177,7 +177,7 @@ def reorder(
 ):
     collection = get_editable(db, slug, user)
     lock(db, collection.id)
-    items = {i.id: i for i in db.scalars(select(Item).where(Item.collection_id == collection.id))}
+    items = {i.id: i for i in collection.items}
     if sorted(data.item_ids) != sorted(items):
         raise HTTPException(409, "Подборка изменилась, обновите страницу")
     for position, item_id in enumerate(data.item_ids, 1):
