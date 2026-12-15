@@ -5,7 +5,7 @@ from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
 from app import catalog
-from app.access import can_edit, can_view, get_editable
+from app.access import can_edit, can_view, get_editable, lock
 from app.database import get_db
 from app.models import Item, User
 from app.schemas import ItemOut, ItemPatch, MoveIn
@@ -47,6 +47,7 @@ def update(
 @router.delete("/{item_id}", status_code=204)
 def delete(item_id: int, user: User = Depends(current_user), db: Session = Depends(get_db)):
     item = get_editable_item(db, item_id, user)
+    lock(db, item.collection_id)
     url = item.cover_url
     db.delete(item)
     db.commit()
@@ -63,6 +64,7 @@ def move(
     item = get_editable_item(db, item_id, user)
     target = get_editable(db, data.collection, user)
     if target.id != item.collection_id:
+        lock(db, target.id)
         last = db.scalar(select(func.max(Item.position)).where(Item.collection_id == target.id))
         item.collection_id = target.id
         item.position = (last or 0) + 1

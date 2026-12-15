@@ -26,6 +26,15 @@ def can_edit(db: Session, collection: Collection, user: User) -> bool:
     return not collection.is_hidden and is_collaborator(db, collection, user)
 
 
+def lock(db: Session, collection_id: int) -> None:
+    """Изменения состава и порядка одной подборки выполняются по очереди.
+
+    Строка подборки блокируется до конца транзакции, поэтому второй запрос
+    читает позиции уже после фиксации первого.
+    """
+    db.execute(select(Collection.id).where(Collection.id == collection_id).with_for_update())
+
+
 def get_visible(db: Session, slug: str, user: User | None) -> Collection:
     collection = db.scalar(select(Collection).where(Collection.slug == slug))
     # Чужая приватная подборка неотличима от несуществующей.

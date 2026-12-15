@@ -44,6 +44,17 @@ def image(number: int) -> dict:
     return {"type": "image", "url": "https://example.com/a.jpg", "title": f"кадр {number}"}
 
 
+async def warm_up(client: httpx.AsyncClient) -> None:
+    """Заранее открывает по соединению на пользователя, без замера времени.
+
+    Иначе в первые ответы попадает установка 100 соединений TCP и TLS разом,
+    то есть время сети, а не обработки запроса.
+    """
+    responses = await asyncio.gather(*(client.get("/api/health") for _ in range(USERS)))
+    for response in responses:
+        response.raise_for_status()
+
+
 async def visitor(client, results, headers, slug, slugs) -> None:
     for number in range(ROUNDS):
         # Пауза имитирует человека, читающего страницу.
@@ -56,7 +67,8 @@ async def visitor(client, results, headers, slug, slugs) -> None:
 
 
 async def main(base: str) -> None:
-    limits = httpx.Limits(max_connections=USERS)
+    # Открытые при прогреве соединения не должны закрыться до начала замера.
+    limits = httpx.Limits(max_connections=USERS, keepalive_expiry=30)
     async with httpx.AsyncClient(base_url=base, timeout=30, limits=limits) as client:
         print("Подготовка данных…")
         people = []
@@ -77,6 +89,7 @@ async def main(base: str) -> None:
 
         print(f"Нагрузка: {USERS} пользователей, {ROUNDS} кругов…")
         slugs = [slug for _, slug in people[1:]]
+        await warm_up(client)
         await asyncio.gather(*(visitor(client, results, h, s, slugs) for h, s in people))
 
     failed = False
