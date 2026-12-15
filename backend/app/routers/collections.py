@@ -106,6 +106,7 @@ def update(
 @router.delete("/{slug}", status_code=204)
 def delete(slug: str, user: User = Depends(current_user), db: Session = Depends(get_db)):
     collection = get_owned(db, slug, user)
+    lock(db, collection.id)  # дождаться копий, которые сохраняют из этой подборки
     files = [collection.cover] + [i.cover_url for i in collection.items]
     db.delete(collection)
     db.commit()

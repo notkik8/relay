@@ -26,13 +26,15 @@ def can_edit(db: Session, collection: Collection, user: User) -> bool:
     return not collection.is_hidden and is_collaborator(db, collection, user)
 
 
-def lock(db: Session, collection_id: int) -> None:
+def lock(db: Session, *collection_ids: int) -> None:
     """Изменения состава и порядка одной подборки выполняются по очереди.
 
-    Строка подборки блокируется до конца транзакции, поэтому второй запрос
-    читает позиции уже после фиксации первого.
+    Строки подборок блокируются до конца транзакции, поэтому второй запрос
+    читает позиции уже после фиксации первого. Несколько подборок блокируются
+    по возрастанию id, чтобы два встречных запроса не ждали друг друга вечно.
     """
-    db.execute(select(Collection.id).where(Collection.id == collection_id).with_for_update())
+    query = select(Collection.id).where(Collection.id.in_(collection_ids))
+    db.execute(query.order_by(Collection.id).with_for_update())
 
 
 def get_visible(db: Session, slug: str, user: User | None) -> Collection:

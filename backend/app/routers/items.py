@@ -62,13 +62,22 @@ def move(
     db: Session = Depends(get_db),
 ):
     item = get_editable_item(db, item_id, user)
+    source_id = item.collection_id
     target = get_editable(db, data.collection, user)
-    if target.id != item.collection_id:
-        lock(db, target.id)
-        last = db.scalar(select(func.max(Item.position)).where(Item.collection_id == target.id))
-        item.collection_id = target.id
-        item.position = (last or 0) + 1
-        db.commit()
+    if target.id == source_id:
+        return
+    # Карточка меняет обе подборки, поэтому ждём, пока закончатся их перестановки.
+    lock(db, source_id, target.id)
+    # Пока запрос ждал, карточку могли удалить или перенести.
+    item = db.get(Item, item_id, populate_existing=True)
+    if item is None:
+        raise HTTPException(404, "Элемент не найден")
+    if item.collection_id != source_id:
+        raise HTTPException(409, "Карточка уже перенесена, обновите страницу")
+    last = db.scalar(select(func.max(Item.position)).where(Item.collection_id == target.id))
+    item.collection_id = target.id
+    item.position = (last or 0) + 1
+    db.commit()
 
 
 @router.get("/{item_id}/preview")
