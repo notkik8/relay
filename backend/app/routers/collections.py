@@ -3,11 +3,11 @@
 from secrets import token_urlsafe
 
 from fastapi import APIRouter, Depends, Form, HTTPException, UploadFile
-from sqlalchemy import func, or_, select
+from sqlalchemy import and_, func, or_, select
 from sqlalchemy.orm import Session, selectinload
 
 from app import catalog
-from app.access import can_edit, get_editable, get_owned, get_visible
+from app.access import can_edit, get_editable, get_owned, get_visible, lock
 from app.database import get_db
 from app.images import save_image
 from app.models import Collaborator, Collection, CollectionLike, Item, ItemLike, User
@@ -56,7 +56,14 @@ def page(db: Session, collection: Collection, user: User | None) -> dict:
 def my_collections(user: User = Depends(current_user), db: Session = Depends(get_db)):
     """Свои подборки и те, где пользователь соавтор."""
     shared = select(Collaborator.collection_id).where(Collaborator.user_id == user.id)
-    query = list_query().where(or_(Collection.owner_id == user.id, Collection.id.in_(shared)))
+    # Чужая подборка, скрытая модератором или принадлежащая заблокированному
+    # автору, недоступна соавтору и не должна попадать в его список.
+    shared_visible = and_(
+        Collection.id.in_(shared),
+        ~Collection.is_hidden,
+        Collection.owner_id.not_in(select(User.id).where(User.is_blocked)),
+    )
+    query = list_query().where(or_(Collection.owner_id == user.id, shared_visible))
     return summaries(db, query.order_by(Collection.id.desc()))
 
 
@@ -99,6 +106,7 @@ def update(
 @router.delete("/{slug}", status_code=204)
 def delete(slug: str, user: User = Depends(current_user), db: Session = Depends(get_db)):
     collection = get_owned(db, slug, user)
+    lock(db, collection.id)  # дождаться копий, которые сохраняют из этой подборки
     files = [collection.cover] + [i.cover_url for i in collection.items]
     db.delete(collection)
     db.commit()
@@ -122,6 +130,7 @@ def set_cover(
 
 def append_item(db: Session, collection: Collection, item: Item) -> dict:
     """Ставит новый элемент в конец подборки."""
+    lock(db, collection.id)
     last = db.scalar(select(func.max(Item.position)).where(Item.collection_id == collection.id))
     item.collection_id = collection.id
     item.position = (last or 0) + 1
@@ -168,6 +177,7 @@ def reorder(
     db: Session = Depends(get_db),
 ):
     collection = get_editable(db, slug, user)
+    lock(db, collection.id)
     items = {i.id: i for i in collection.items}
     if sorted(data.item_ids) != sorted(items):
         raise HTTPException(409, "Подборка изменилась, обновите страницу")

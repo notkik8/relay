@@ -5,7 +5,7 @@ from sqlalchemy import delete, func, select, update
 from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.orm import Session
 
-from app.access import can_view, get_editable, get_owned, get_visible
+from app.access import can_view, get_editable, get_owned, get_visible, lock
 from app.database import get_db
 from app.models import (
     Collaborator,
@@ -178,7 +178,16 @@ def save_item(
 ):
     """Копирует элемент в свою подборку. Личная заметка автора не копируется."""
     source = get_item(db, item_id, user)
+    source_id = source.collection_id
     target = get_editable(db, data.collection, user)
+    # Копия ссылается на тот же файл. Пока она не записана, оригинал нельзя удалить,
+    # иначе файл удалится как никем не используемый.
+    lock(db, source_id, target.id)
+    source = db.get(Item, item_id, populate_existing=True)
+    if source is None:
+        raise HTTPException(404, "Элемент не найден")
+    if source.collection_id != source_id:
+        raise HTTPException(409, "Карточка перенесена, обновите страницу")
     fields = ("type", "title", "creator", "cover_url", "source_url", "external_id")
     copy = Item(**{f: getattr(source, f) for f in fields}, tags=list(source.tags))
     return append_item(db, target, copy)
